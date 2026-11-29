@@ -40,6 +40,10 @@ id leetkob-api >/dev/null 2>&1 || useradd --system --gid leetkob --home-dir /non
 id leetkob-worker >/dev/null 2>&1 || useradd --system --gid leetkob --home-dir /nonexistent --shell /usr/sbin/nologin leetkob-worker
 usermod -aG docker leetkob-worker
 install -d -o root -g leetkob -m 2770 "$DATA"
+# SQLite creates a new database 0644, which the services' umask turns into 0640: the worker could read it
+# but not write it. Create it 0660 first; SQLite gives the -wal and -shm files the same mode.
+[ -f "$DATA/leetkob.db" ] || install -o leetkob-api -g leetkob -m 660 /dev/null "$DATA/leetkob.db"
+chmod 660 "$DATA"/leetkob.db*
 install -d -o root -g root -m 755 "$ETC"
 
 echo "== code ($REF) in $APP"

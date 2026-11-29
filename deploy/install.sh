@@ -50,8 +50,10 @@ git -C "$APP" checkout --detach "$REF"
 (cd "$APP" && npm run sandbox:build)
 
 echo "== configuration in $ETC (existing files are kept)"
-[ -f "$ETC/api.env" ] || install -o root -g leetkob-api -m 640 "$APP/deploy/api.env.example" "$ETC/api.env"
-[ -f "$ETC/worker.env" ] || install -o root -g leetkob-worker -m 640 "$APP/deploy/worker.env.example" "$ETC/worker.env"
+# root only: systemd reads EnvironmentFile as root before it switches to the service user, so neither
+# service user can read either file (the API can never read the model key in worker.env).
+[ -f "$ETC/api.env" ] || install -o root -g root -m 600 "$APP/deploy/api.env.example" "$ETC/api.env"
+[ -f "$ETC/worker.env" ] || install -o root -g root -m 600 "$APP/deploy/worker.env.example" "$ETC/worker.env"
 
 echo "== services"
 install -m 644 "$APP/deploy/leetkob-api.service" "$APP/deploy/leetkob-worker.service" /etc/systemd/system/

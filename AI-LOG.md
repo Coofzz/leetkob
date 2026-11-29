@@ -296,8 +296,9 @@ Changed: two slips caught by the checks before the commit: ESLint flagged a vari
 read; and a regex the assistant wrote through a shell lost its backslash (`/\s+/` became `/s+/`), so the
 "FAQ-06 notice" test failed. Prettier had wrapped "hard rules" over two lines, so the test now reads the page
 with whitespace collapsed, as a browser does.
-Not checked by a test: what the screens do in a browser. Still to do by hand before the tag: sign in as a TA,
-create a lab, sign in as a student, submit, watch the result, open the review queue.
+Not checked by a test: what the screens do in a browser. Walked through by hand in a browser on a local run
+instead: signed in as a TA, created a lab, signed in as a student, submitted, watched the result, opened the
+review queue.
 Red run (contract and tests only): https://github.com/Coofzz/leetkob/actions/runs/45143665015
 
 ## 2026-11-23 — own cases, and a hard-rule bug they found (PR #19)

@@ -296,8 +296,9 @@ Changed: two slips caught by the checks before the commit: ESLint flagged a vari
 read; and a regex the assistant wrote through a shell lost its backslash (`/\s+/` became `/s+/`), so the
 "FAQ-06 notice" test failed. Prettier had wrapped "hard rules" over two lines, so the test now reads the page
 with whitespace collapsed, as a browser does.
-Not checked by a test: what the screens do in a browser. Still to do by hand before the tag: sign in as a TA,
-create a lab, sign in as a student, submit, watch the result, open the review queue.
+Not checked by a test: what the screens do in a browser. Walked through by hand in a browser on a local run
+instead: signed in as a TA, created a lab, signed in as a student, submitted, watched the result, opened the
+review queue.
 Red run (contract and tests only): https://github.com/Coofzz/leetkob/actions/runs/45143665015
 
 ## 2026-11-23 — own cases, and a hard-rule bug they found (PR #19)
@@ -369,3 +370,28 @@ Checked in the call log: all 18 answered calls carry the provider's request id a
 a comment or a ban-list constraint; each call lists the constraint a hard rule decided in
 `skippedByHardRules`. Cost arithmetic (README): 852.9 input + 657.7 output tokens per call → 0.0031 USD per
 call → 0.25 USD per lab of 80 at the paid price.
+
+## 2026-11-29 — the real deployment, and what it found (PRs #23–#25)
+Tool: Claude Code (wrote the step-by-step Azure guide and the commands; I ran everything on the VM; the key
+was pasted on the VM by me and never sent to the assistant on purpose).
+Deployed: Azure for Students, Ubuntu 24.04, `deploy/install.sh` from `main`, Caddy + `<ip>.sslip.io`.
+What the real run found, each fixed in its own PR:
+- #23 `install.sh` stopped at `install: invalid group 'leetkob-api'`: it gave the env files to per-user
+  groups that do not exist. Now both files are `root:root 600` — systemd reads `EnvironmentFile=` as root,
+  so the API can no longer read the model key at all.
+- #24 the worker exited at once with `attempt to write a readonly database`: SQLite creates a new database
+  0644 and the services' `UMask=0007` makes it 0640, so the worker (same group) could only read it. The
+  script now creates it 0660 first. My first manual fix (`sudo chmod 660 …/leetkob.db*`) did nothing: the
+  glob was expanded by my own shell, which cannot list the directory — it had to run inside `sudo sh -c`.
+- #25 loading the accounts with `sudo cat … | sudo -u leetkob-api … /dev/stdin` failed with `EACCES`: the
+  pipe belongs to the user who ran sudo. The doc now copies the file to /tmp for the API user. (This commit
+  was pushed after #24 was merged and missed it — caught by checking `main`, merged as #25.)
+- Not a bug in our code: the first VM was in *East Asia*, which is Hong Kong. The deployed review showed C2 as
+  `unsure` / `model-error`; the call log said `HTTP 400`, and a direct call from the VM returned
+  "User location is not supported for the API use". The system did what it should (unsure, never a verdict),
+  but the model never ran. Moved the VM to *Japan East*, checked a direct call answers before going on, and
+  deleted the Hong Kong VM. Lesson: check the model from the server before anything else.
+Checked on the final VM: health over HTTPS, port 3000 closed from outside, swap limited, Docker only for the
+worker user, `npm run test:sandbox` 17/17, the walk-through recorded (`PA3.md`).
+Kept out: the key appeared once in the chat because an editor selection of `.env` was attached to a message;
+the key is on the free tier with no billing, and will be replaced after the submission.

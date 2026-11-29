@@ -80,9 +80,9 @@ The constraint review (PA#3) calls Google Gemini `gemini-3.6-flash` through the 
 `LLM_MODEL`; `gemini-2.5-flash`, named in PA#2, is no longer served to new keys).
 The API key lives only in `.env` (git-ignored) and in no other place. Spending cap: **0 USD per month** —
 the key belongs to a Google AI Studio project with no billing account, so it can only use the free tier
-and can never be charged. Before PA#3 we will decide whether to enable billing; if we do, a monthly budget
-cap of 5 USD will be set in Google Cloud Billing first.
-On 2026-11-23 the team decided to stay on the free tier.
+and can never be charged. The team decided to keep the free tier for PA#3: following the flow takes only
+a few calls a day, well inside the quota. Before PA#4 we will enable billing with 5 USD prepaid and a
+monthly budget cap of 5 USD set in Google Cloud Billing first, so the key can never cost more.
 
 **Cost of one lab of 80 submissions**, measured on the committed dev-set run
 ([`runs/dev-2026-11-23/`](runs/dev-2026-11-23/README.md)): one model call per counted submission, only for

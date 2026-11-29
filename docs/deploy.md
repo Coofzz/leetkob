@@ -57,9 +57,13 @@ TAs through the site. Keep the file on the server, readable by root only:
 ```bash
 sudo install -m 600 /dev/null /etc/leetkob/accounts.json
 sudo nano /etc/leetkob/accounts.json
-sudo cat /etc/leetkob/accounts.json | sudo -u leetkob-api \
-  sh -c 'umask 007; cd /opt/leetkob && DATABASE_PATH=/var/lib/leetkob/leetkob.db node --import tsx scripts/accounts.ts /dev/stdin'
+sudo install -o leetkob-api -m 600 /etc/leetkob/accounts.json /tmp/accounts.json
+sudo -u leetkob-api sh -c 'umask 007; cd /opt/leetkob && DATABASE_PATH=/var/lib/leetkob/leetkob.db node --import tsx scripts/accounts.ts /tmp/accounts.json'
+sudo rm /tmp/accounts.json
 ```
+
+Not `sudo cat … | sudo -u leetkob-api … /dev/stdin`: the pipe belongs to the user who ran `sudo`, so
+`leetkob-api` gets `EACCES` when it opens `/dev/stdin`.
 
 The test accounts listed in `PA3.md` are public: use them only for the test classes, never real data.
 

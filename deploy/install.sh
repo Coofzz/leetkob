@@ -40,6 +40,10 @@ id leetkob-api >/dev/null 2>&1 || useradd --system --gid leetkob --home-dir /non
 id leetkob-worker >/dev/null 2>&1 || useradd --system --gid leetkob --home-dir /nonexistent --shell /usr/sbin/nologin leetkob-worker
 usermod -aG docker leetkob-worker
 install -d -o root -g leetkob -m 2770 "$DATA"
+# SQLite creates a new database 0644, which the services' umask turns into 0640: the worker could read it
+# but not write it. Create it 0660 first; SQLite gives the -wal and -shm files the same mode.
+[ -f "$DATA/leetkob.db" ] || install -o leetkob-api -g leetkob -m 660 /dev/null "$DATA/leetkob.db"
+chmod 660 "$DATA"/leetkob.db*
 install -d -o root -g root -m 755 "$ETC"
 
 echo "== code ($REF) in $APP"
@@ -50,8 +54,10 @@ git -C "$APP" checkout --detach "$REF"
 (cd "$APP" && npm run sandbox:build)
 
 echo "== configuration in $ETC (existing files are kept)"
-[ -f "$ETC/api.env" ] || install -o root -g leetkob-api -m 640 "$APP/deploy/api.env.example" "$ETC/api.env"
-[ -f "$ETC/worker.env" ] || install -o root -g leetkob-worker -m 640 "$APP/deploy/worker.env.example" "$ETC/worker.env"
+# root only: systemd reads EnvironmentFile as root before it switches to the service user, so neither
+# service user can read either file (the API can never read the model key in worker.env).
+[ -f "$ETC/api.env" ] || install -o root -g root -m 600 "$APP/deploy/api.env.example" "$ETC/api.env"
+[ -f "$ETC/worker.env" ] || install -o root -g root -m 600 "$APP/deploy/worker.env.example" "$ETC/worker.env"
 
 echo "== services"
 install -m 644 "$APP/deploy/leetkob-api.service" "$APP/deploy/leetkob-worker.service" /etc/systemd/system/

@@ -3,15 +3,13 @@
 Team: Trần Thanh An (23120017) · Nguyễn Viết Toàn (23120096) · Nguyễn Thanh Phong (23120154).
 PA#3 was built by Trần Thanh An (see `AI-LOG.md`).
 
-> **DRAFT** — every `TODO` is filled in before the `pa3` tag.
-
 | What | Where |
 |---|---|
 | Repository (public) and tag | https://github.com/Coofzz/leetkob · tag `pa3` |
-| Deployment | **TODO** `https://<domain>` (one Ubuntu VM: Caddy, API and worker as systemd services — [`docs/deploy.md`](docs/deploy.md)) |
-| CI run for the `pa3` tag, with the sandbox tests | **TODO** link to the run of the tag (job `sandbox`: nine attacks + own cases Accepted) |
+| Deployment | **https://20.44.181.81.sslip.io** — one Azure VM (Ubuntu 24.04, Japan East, 2 vCPU / 4 GB): Caddy, API and worker as systemd services ([`docs/deploy.md`](docs/deploy.md)) |
+| CI run for the `pa3` tag, with the sandbox tests | https://github.com/Coofzz/leetkob/actions?query=branch%3Apa3 (job `sandbox`: nine attacks + own cases Accepted) |
 | Committed dev-set run (real model) | [`runs/dev-2026-11-23/`](runs/dev-2026-11-23/) — `predictions.jsonl`, `report.txt` (the `eval.mjs` output), `summary.json`, `calls.jsonl` |
-| Screen recording (≤ 5 min, the flow of criterion 1 on the deployment) | **TODO** link |
+| Screen recording (≤ 5 min, the flow of criterion 1 on the deployment) | https://drive.google.com/file/d/1bwhpn1xzdf_mgm787-9dwaKCqqnOV7OZ/view?usp=sharing (3 min 14 s, recorded on the deployment above) |
 
 ## Test accounts
 
@@ -20,11 +18,11 @@ free tier with no billing account, so it can never be charged (spending cap 0 US
 
 | Role | Class | Username | Password |
 |---|---|---|---|
-| Admin | — | `admin` | **TODO** |
-| TA | class 1 (`CSC13114 — class A`) | `ta1` | **TODO** |
-| TA | class 2 (`CSC13114 — class B`) | `ta2` | **TODO** |
-| Student | class 1 | `sv1` | **TODO** |
-| Student | class 1 | `sv2` | **TODO** |
+| Admin | — | `admin` | `Leet-admin-hV6u2h` |
+| TA | class 1 (`CSC13114 — class A`) | `ta1` | `Leet-ta1-AsjCNc` |
+| TA | class 2 (`CSC13114 — class B`) | `ta2` | `Leet-ta2-frHqHL` |
+| Student | class 1 | `sv1` | `Leet-sv1-KEFZPf` |
+| Student | class 1 | `sv2` | `Leet-sv2-bmnU2P` |
 
 Accounts and classes are created by the admin with `npm run accounts` ([FAQ-01](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-01)).
 **Labs are not seeded**: a TA creates them on the TA page (or `POST /classes/{classId}/labs`).
@@ -45,6 +43,20 @@ Accounts and classes are created by the admin with `npm run accounts` ([FAQ-01](
 4. `ta2` (class 2) gets `404` for that lab and its queue, as if they did not exist; `sv1` gets `403` for the
    queue (`docs/contract/get-lab-review-queue.md` §3). Nothing turns a verdict into a mark: there is no
    publish endpoint yet.
+
+## Checked on the deployment (2026-11-29)
+
+- `https://…/health` answers `{"ok":true}` over HTTPS; port 3000 is closed from outside (the API listens on
+  127.0.0.1 behind Caddy).
+- `docker info` shows no "No swap limit support" warning, so `--memory-swap` holds; `leetkob-worker` can run
+  `docker ps`, `leetkob-api` gets `permission denied`; `/etc/leetkob/*.env` are `root:root 600`.
+- `sudo -u leetkob-worker npm run test:sandbox` on the VM: **17 pass, 0 fail** — the nine attacks, the two
+  controls and the six own cases Accepted.
+- The first VM was in Azure *East Asia* (Hong Kong): there Gemini answers
+  `400 FAILED_PRECONDITION — User location is not supported for the API use`, and the review showed C2 as
+  `unsure` / `model-error`, as designed (never a verdict). We moved the deployment to *Japan East*, where the
+  model answers.
+- Deploying for real found three bugs in our install path, fixed in PRs #23–#25 (AI-LOG).
 
 ## The checker (criterion 6)
 
@@ -100,7 +112,7 @@ Cost of one lab of 80 submissions: **0.25 USD** at the paid price (80 × 0.0031 
 | Review queue | `src/review-queue.ts`, migration 005 | `test/contract/review-queue.test.ts` | #17 |
 | Screens | `public/`, `src/labs-read.ts` | `test/unit/ui.test.ts`, `test/contract/labs-read.test.ts` | #18 |
 | Own cases | `own-cases/` | `test/unit/own-cases.test.ts`, `test/sandbox/own-cases-accepted.test.ts` | #19 |
-| Deployment | `deploy/`, [`docs/deploy.md`](docs/deploy.md) | `test/unit/db.test.ts` | #20 |
+| Deployment | `deploy/`, [`docs/deploy.md`](docs/deploy.md) | `test/unit/db.test.ts` | #20, #23–#25 |
 | Dev set integrity | `leetkob-eval/` (unchanged), `scripts/verify-devset.mjs` | CI job `devset` | #6 |
 
 Rules file: [`CLAUDE.md`](CLAUDE.md) (Never — PA#3). AI use: [`AI-LOG.md`](AI-LOG.md).

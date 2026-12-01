@@ -16,7 +16,7 @@ export function labsReadRouter(db: DatabaseSync) {
         ORDER BY l.deadline_at, l.id`,
     ),
     lab: db.prepare(
-      'SELECT id, class_id, title, statement, deadline_at, cpu_ms, memory_mb FROM labs WHERE id = ?',
+      'SELECT id, class_id, title, statement, deadline_at, cpu_ms, memory_mb, published_at FROM labs WHERE id = ?',
     ),
     member: db.prepare('SELECT 1 FROM class_members WHERE class_id = ? AND user_id = ?'),
     testCount: db.prepare('SELECT COUNT(*) AS n FROM lab_tests WHERE lab_id = ?'),
@@ -25,6 +25,9 @@ export function labsReadRouter(db: DatabaseSync) {
     ),
     mySubmissions: db.prepare(
       'SELECT id, status, submitted_at FROM submissions WHERE lab_id = ? AND student_id = ? ORDER BY id DESC',
+    ),
+    publishedMark: db.prepare(
+      'SELECT submission_id, judge_status, base_mark, total_deduction, mark, breakdown_json, published_at FROM published_marks WHERE lab_id = ? AND student_id = ?',
     ),
   };
 
@@ -54,6 +57,7 @@ export function labsReadRouter(db: DatabaseSync) {
               deadline_at: string;
               cpu_ms: number;
               memory_mb: number;
+              published_at: string | null;
             }
           | undefined)
       : undefined;
@@ -80,6 +84,30 @@ export function labsReadRouter(db: DatabaseSync) {
         status: shownStatus(String(s.status)),
         submittedAt: s.submitted_at,
       }));
+      const markRow = lab.published_at
+        ? (q.publishedMark.get(lab.id, caller.id) as
+            | {
+                submission_id: number;
+                judge_status: string;
+                base_mark: number;
+                total_deduction: number;
+                mark: number;
+                breakdown_json: string;
+                published_at: string;
+              }
+            | undefined)
+        : undefined;
+      body.publishedMark = markRow
+        ? {
+            submissionId: markRow.submission_id,
+            judgeStatus: shownStatus(markRow.judge_status),
+            baseMark: markRow.base_mark,
+            totalDeduction: markRow.total_deduction,
+            mark: markRow.mark,
+            publishedAt: markRow.published_at,
+            deductions: JSON.parse(markRow.breakdown_json) as unknown,
+          }
+        : null;
     }
     res.json(body);
   }

@@ -7,8 +7,13 @@ import { submissionsRouter } from './submissions.ts';
 import { loginRouter } from './auth.ts';
 import { labsRouter } from './labs.ts';
 import { submissionsReadRouter } from './submissions-read.ts';
-import { reviewQueueRouter } from './review-queue.ts';
+import { reviewQueueRouter, type SampleRng } from './review-queue.ts';
+import { humanGateRouter } from './human-gate.ts';
 import { labsReadRouter } from './labs-read.ts';
+
+export interface AppOptions {
+  sampleRng?: SampleRng;
+}
 
 const PUBLIC = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 // The screens load only our own scripts and styles: student code shown on a page can never run.
@@ -23,7 +28,7 @@ const CSP = [
   "frame-ancestors 'none'",
 ].join('; ');
 
-export function createApp(db: DatabaseSync) {
+export function createApp(db: DatabaseSync, options: AppOptions = {}) {
   const app = express();
   app.disable('x-powered-by');
   // No global body parser: each route reads its body only after it has checked who is calling,
@@ -38,7 +43,8 @@ export function createApp(db: DatabaseSync) {
   app.use(loginRouter(db));
   app.use(labsRouter(db));
   app.use(submissionsReadRouter(db));
-  app.use(reviewQueueRouter(db));
+  app.use(reviewQueueRouter(db, options.sampleRng));
+  app.use(humanGateRouter(db, options.sampleRng));
   app.use(labsReadRouter(db));
   app.use(
     express.static(PUBLIC, {

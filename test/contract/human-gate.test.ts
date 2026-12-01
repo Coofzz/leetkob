@@ -101,7 +101,9 @@ test('§4 pass sample uses server randomness (fixed seed test picks ceil(10%), n
       assert.equal(body.sampledPass, 2);
       assert.equal(body.items.length, 2);
       assert.ok(body.items.every((i) => i.inSample));
-      return { subIds, picked: body.items.map((i) => i.submissionId).sort((a, b) => a - b) };
+      return {
+        pickedIndices: body.items.map((i) => subIds.indexOf(i.submissionId)).sort((a, b) => a - b),
+      };
     } finally {
       await srv.close();
     }
@@ -111,13 +113,17 @@ test('§4 pass sample uses server randomness (fixed seed test picks ceil(10%), n
   const repeatSameSeed = await runWithSeed(1337);
   const otherSeed = await runWithSeed(9001);
 
-  assert.deepEqual(firstRun.picked, repeatSameSeed.picked, 'same seed must reproduce the exact sample');
-  assert.notDeepEqual(
-    firstRun.picked,
-    firstRun.subIds.slice(0, 2),
-    'sample must not just pick the first two',
+  assert.deepEqual(
+    firstRun.pickedIndices,
+    repeatSameSeed.pickedIndices,
+    'same seed must reproduce the exact sample',
   );
-  assert.notDeepEqual(firstRun.picked, otherSeed.picked, 'different seeds must produce a different sample');
+  assert.notDeepEqual(firstRun.pickedIndices, [0, 1], 'sample must not just pick the first two');
+  assert.notDeepEqual(
+    firstRun.pickedIndices,
+    otherSeed.pickedIndices,
+    'different seeds must produce a different sample',
+  );
 });
 
 test('§3 Publish refuses unauthenticated (401), student of class (403), and TA/student of another class (404)', async () => {
@@ -247,8 +253,9 @@ test('§4/§5 Publish refuses while queued verdicts are unreviewed or submission
       method: 'POST',
       headers: { authorization: `Bearer ${TOKENS.tara}` },
     });
-    assert.equal(pubOk.status, 200, await pubOk.text());
-    const pubBody = (await pubOk.json()) as {
+    const pubText = await pubOk.text();
+    assert.equal(pubOk.status, 200, pubText);
+    const pubBody = JSON.parse(pubText) as {
       labId: number;
       studentCount: number;
       marks: { studentId: number; mark: number; totalDeduction: number }[];

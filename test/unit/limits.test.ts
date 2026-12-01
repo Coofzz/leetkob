@@ -60,6 +60,18 @@ test('an answer that is not JSON makes every constraint unsure (schema)', async 
   assert.equal(r.C2?.unsureReason, 'schema');
 });
 
+test('JSON inside a code fence or after prose makes every constraint unsure (schema)', async () => {
+  const fenced = '```json\n' + json({ verdicts: [good('C1'), good('C2')] }) + '\n```';
+  const afterProse = 'Here is the review:\n' + json({ verdicts: [good('C1'), good('C2')] });
+  for (const text of [fenced, afterProse]) {
+    const r = await review(answering(text));
+    assert.equal(r.C1?.verdict, 'unsure', text);
+    assert.equal(r.C1?.unsureReason, 'schema', text);
+    assert.equal(r.C2?.verdict, 'unsure', text);
+    assert.equal(r.C2?.unsureReason, 'schema', text);
+  }
+});
+
 test('JSON without a verdicts array makes every constraint unsure (schema)', async () => {
   for (const text of [json({}), json({ verdicts: 'pass' }), json([good('C1')]), 'null']) {
     const r = await review(answering(text));

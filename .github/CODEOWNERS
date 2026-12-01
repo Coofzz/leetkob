@@ -1,0 +1,6 @@
+# Require human code-owner sign-off before changing tests, CI workflows, or eval datasets.
+/leetkob-eval/       @Coofzz
+/leetkob-eval.sha256 @Coofzz
+/own-cases/          @Coofzz
+/test/               @Coofzz
+/.github/            @Coofzz

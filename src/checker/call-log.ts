@@ -18,7 +18,7 @@ export function costUsd(promptTokens: number, outputTokens: number): number {
 
 export interface CallEntry {
   submission: string;
-  outcome: 'ok' | 'timeout' | 'error';
+  outcome: 'ok' | 'timeout' | 'error' | 'cost-cap';
   ms: number;
   prompt: Prompt;
   requestId?: string;

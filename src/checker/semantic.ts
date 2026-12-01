@@ -1,7 +1,7 @@
 // The semantic review of one submission: de-identify → prompt → model → schema check, under a timeout.
 // Nothing the model says reaches a verdict without passing validateAnswer; a slow or failing model
 // gives unsure with a reason (FAQ-09). One call-log line per call.
-import type { CallEntry } from './call-log.ts';
+import { costUsd, type CallEntry } from './call-log.ts';
 import { deidentify } from './deidentify.ts';
 import { ModelTimeoutError, type ModelClient, type ModelReply } from './gemini.ts';
 import { buildPrompt } from './prompt.ts';
@@ -30,6 +30,11 @@ export function createSemanticReview(options: SemanticOptions): SemanticReview {
     const log = (entry: Omit<CallEntry, 'submission' | 'prompt' | 'skippedByHardRules'>) =>
       options.onCall?.({ ...entry, prompt, skippedByHardRules: info.skippedByHardRules ?? [] });
 
+    if (info.budget && !info.budget.canSpend()) {
+      log({ outcome: 'cost-cap', ms: 0 });
+      return ids.map((id) => unsure(id, 'cost-cap', 'Lab cost cap reached.'));
+    }
+
     // Our own timeout, whatever the client does with its own: the review never waits longer.
     let timer: NodeJS.Timeout | undefined;
     const deadline = new Promise<typeof TIMED_OUT>((resolve) => {
@@ -55,6 +60,7 @@ export function createSemanticReview(options: SemanticOptions): SemanticReview {
     }
 
     const reply = replyOrTimeout;
+    info.budget?.recordSpend(costUsd(reply.promptTokens, reply.outputTokens));
     log({
       outcome: 'ok',
       ms: reply.ms,

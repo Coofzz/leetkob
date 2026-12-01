@@ -1,12 +1,12 @@
 // The constraint review of one submission: hard rules first, then the model for what is left.
 // This is the ReviewFn the worker calls and the checker command runs (docs/decisions/pa3-architecture.md §5–8).
-import type { ConstraintResult, ReviewFn, ReviewInput } from '../types.ts';
+import type { ConstraintResult, ReviewBudget, ReviewFn, ReviewInput } from '../types.ts';
 import { decideBanList } from './hard-rules.ts';
 
 /** Decides semantic constraints with the model, behind its schema check and timeout. */
 export type SemanticReview = (
   input: ReviewInput,
-  info?: { skippedByHardRules?: string[] },
+  info?: { skippedByHardRules?: string[]; budget?: ReviewBudget },
 ) => Promise<ConstraintResult[]>;
 
 const unsure = (constraint: string, unsureReason: ConstraintResult['unsureReason']): ConstraintResult => ({
@@ -18,7 +18,7 @@ const unsure = (constraint: string, unsureReason: ConstraintResult['unsureReason
 });
 
 export function createReview(semantic?: SemanticReview): ReviewFn {
-  return async (input, { modelOff }) => {
+  return async (input, { modelOff, budget }) => {
     const decided = new Map<string, ConstraintResult>();
     const forModel: ReviewInput['constraints'] = [];
     for (const c of input.constraints) {
@@ -40,7 +40,7 @@ export function createReview(semantic?: SemanticReview): ReviewFn {
         if (!semantic) throw new Error('no model client is configured; run with MODEL_OFF=1');
         const answers = await semantic(
           { ...input, constraints: forModel },
-          { skippedByHardRules: [...decided.keys()] },
+          { skippedByHardRules: [...decided.keys()], budget },
         );
         for (const c of forModel) {
           decided.set(c.id, answers.find((a) => a.constraint === c.id) ?? unsure(c.id, 'schema'));

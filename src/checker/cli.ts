@@ -72,10 +72,22 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
         }),
       );
   const pauseMs = modelOff ? 0 : Number(env.LLM_MIN_INTERVAL_MS) || 0;
+  const problemCapUsd =
+    env.LAB_COST_CAP_USD !== undefined && env.LAB_COST_CAP_USD !== '' ? Number(env.LAB_COST_CAP_USD) : null;
 
   const predictions: Prediction[] = [];
   const problems = readdirSync(join(args.data, 'problems')).sort();
   for (const problem of problems) {
+    let spentUsd = 0;
+    const budget =
+      problemCapUsd !== null
+        ? {
+            canSpend: () => spentUsd < problemCapUsd,
+            recordSpend: (usd: number) => {
+              spentUsd += usd;
+            },
+          }
+        : undefined;
     const dir = join(args.data, 'problems', problem);
     const constraints = JSON.parse(readFileSync(join(dir, 'constraints.json'), 'utf8')) as {
       id: string;
@@ -94,7 +106,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
       const source = readFileSync(join(solutionsDir, file), 'utf8');
       const results = await review(
         { statement, constraints: constraints.map((c) => ({ id: c.id, text: c.text })), source },
-        { modelOff },
+        { modelOff, budget },
       );
       for (const r of results) {
         predictions.push({

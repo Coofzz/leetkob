@@ -62,7 +62,7 @@ unknown → `401 unauthenticated` with `WWW-Authenticate: Bearer`).
   change between requests. Items are ordered: violations, then unsure, then the sampled passes.
 - **`deduction`** is the TA's, from the lab; the model never sets it.
 - **`unsureReason`** tells the TA why ([FAQ-09](https://github.com/tkob-team/LeeTKOB-FAQ/blob/main/FAQ.md#faq-09)):
-  `model-unsure`, `schema`, `evidence-mismatch`, `timeout`, `model-error`, `model-off`.
+  `model-unsure`, `schema`, `evidence-mismatch`, `timeout`, `model-error`, `model-off`, `cost-cap`.
 - **`pendingSubmissions`**: counted submissions not reviewed yet (still being judged, or Accepted and
   waiting for the review).
 

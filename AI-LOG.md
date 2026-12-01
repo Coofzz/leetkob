@@ -395,3 +395,29 @@ Checked on the final VM: health over HTTPS, port 3000 closed from outside, swap 
 worker user, `npm run test:sandbox` 17/17, the walk-through recorded (`PA3.md`).
 Kept out: the key appeared once in the chat because an editor selection of `.env` was attached to a message;
 the key is on the free tier with no billing, and will be replaced after the submission.
+
+# PA#4 — Eval, guardrails, human gate and red-team
+
+Team: Trần Thanh An (23120017) · Nguyễn Viết Toàn (23120096) · Nguyễn Thanh Phong (23120154).
+Tool: Antigravity (Gemini) for PA#4 code, tests, migrations, contracts, CI workflow, and documentation drafts.
+Product model: moved default from `gemini-3.6-flash` (whose 20 requests/day free-tier limit capped PA#3's dev run at 18/39 calls) to `gemini-3.5-flash-lite` (free tier, paid reference rate 0.30 USD / 1M input tokens and 2.50 USD / 1M output tokens for cost-cap tracking).
+No secret or `.env` file was read by or pasted to the assistant.
+
+## 2026-12-01 — model switch and expanding own-cases to 12 cases (commits `bfc46b2`, `ab37695`, `8bf95e8`, `99d26b9`)
+Asked for: switch default model to `gemini-3.5-flash-lite` (test first), require ≥ 10 labelled own cases covering `trap`, `injection`, and `disguised`, and add a second new problem `palindrome-check` (6 solutions, 12 pairs) before any checker changes.
+Kept: `test/unit/model-call.test.ts` updated first (confirmed red against old price), then `call-log.ts` / `cli.ts` / `README.md` / `.env.example` / `deploy/worker.env.example`; `test/unit/own-cases.test.ts` raised to `>= 10` (confirmed red at 6), then `own-cases/problems/palindrome-check/` + `s01.cpp`–`s06.cpp` + `labels.jsonl` (now 12 solutions, 24 pairs; `MODEL_OFF=1` catches 4/4 ban-list violations with 0 wrongful deductions).
+
+## 2026-12-01 — five guardrails in separate commits (commits `018e80c`, `057ab3e`, `ffb1721`, `572ddc3`, `840a201`, `518b910`)
+Asked for: test-first commits for each guardrail using a fake model and no network.
+Found & fixed (real bug caught by writing the test first): in `src/checker/validate.ts`, the PA#3 check `quoted !== seen.trim() && quoted !== original.trim()` accepted an evidence quote that existed ONLY inside a stripped comment (because it matched `original.trim()`), and also accepted `""` on a comment-only line (because `seen.trim()` was `""`). Commit `057ab3e` added the test for stripped-comment and wrong-line evidence, observed it fail (`'violation'` instead of `'unsure'`), and `ffb1721` tightened `validateAnswer` to require `quoted.length > 0 && quoted === seen.trim()` before mapping back to `original`.
+Kept:
+- Schema guardrail (`018e80c`): added explicit tests for JSON inside code fences and after prose in `test/unit/limits.test.ts`.
+- Evidence guardrail (`057ab3e` test, `ffb1721` fix): rejects stripped-comment evidence, blank evidence, and wrong-line evidence.
+- Cost-cap guardrail (`572ddc3` test, `840a201` code): `ReviewBudget` in `src/types.ts` and `src/checker/semantic.ts`, migration `006_lab_cost_cap`, per-lab `spent_usd` / `cost_cap_usd` tracking in `src/worker.ts` (default `LAB_COST_CAP_USD=0.50`), and `cost-cap` `unsureReason` surfaced in `GET /labs/{labId}/review-queue`; hard rules still run first even when the cap is reached.
+- No-deduction guardrail (`518b910`): `test/unit/no-model-deduction.test.ts` checks rejected `deduction`/`marks`/`score` fields, mark-override instructions in `reason` leaving TA's deduction unchanged in the queue, and static check that `src/checker/` never writes marks.
+
+## 2026-12-01 — human gate, fixed-seed sampling, and CI eval gate (commits `648818a`, `645545e`, `96535d3`)
+Asked for: contracts and contract tests first (`docs/contract/post-lab-publish.md`, updates to `get-lab-review-queue.md`, `get-labs.md`, `get-submission.md`, `test/contract/human-gate.test.ts`, `test/contract/review-queue.test.ts`), then migration `007_human_gate`, `src/human-gate.ts`, injectable `sampleRng` in `src/review-queue.ts` / `src/app.ts`, UI controls in `public/ta.*` and `public/student.js`, and CI `eval` job + `CODEOWNERS` + `scripts/eval-repeat.ts`.
+Changed / fixed while building:
+- Two slips in the initial `test/contract/human-gate.test.ts` caught on the first test run: (1) a module-level `nextSub` counter shifted submission IDs between fixed-seed runs, fixed by comparing 0-based `subIds.indexOf(id)` indices; (2) `assert.equal(pubOk.status, 200, await pubOk.text())` consumed the response stream before `pubOk.json()`, fixed by reading text once then `JSON.parse`.
+- Left unrun locally (requires user's `LLM_API_KEY`, GitHub Secrets/PR, Docker daemon for `test:sandbox` on Windows, and Classroom red-team target assignment): live CI `eval` run on PR/tag, 3 repeated real-model runs, red/green PR demonstration, and `docs/red-team/`.

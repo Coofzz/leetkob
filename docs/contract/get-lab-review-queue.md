@@ -1,10 +1,9 @@
 # Contract — `GET /labs/{labId}/review-queue`
 
-Status: PA#3 · Owner: Trần Thanh An · Product: LeeTKOB (class project brief §3)
+Status: PA#4 · Owner: Trần Thanh An · Product: LeeTKOB (class project brief §3)
 
-The TA's review queue: the constraint verdicts of a lab that a TA must look at before any mark is
-published. This is the **only** place a verdict goes; nothing turns a verdict into a mark in PA#3, and
-there is no publish endpoint yet.
+The TA's review queue: the constraint verdicts of a lab that a TA must review before marks are
+published. Marks are published only through [`POST /labs/{labId}/publish`](post-lab-publish.md).
 
 Contract tests: `test/contract/review-queue.test.ts`; a test name starts with the section it checks.
 
@@ -39,6 +38,8 @@ unknown → `401 unauthenticated` with `WWW-Authenticate: Bearer`).
   "pendingSubmissions": 1,
   "passVerdicts": 15,
   "sampledPass": 2,
+  "unreviewedCount": 1,
+  "publishedAt": null,
   "items": [
     {
       "submissionId": 42, "studentId": 1001, "studentName": "Alice",
@@ -46,7 +47,8 @@ unknown → `401 unauthenticated` with `WWW-Authenticate: Bearer`).
       "verdict": "violation", "source": "hard-rule",
       "evidence": [ { "line": 12, "text": "  std::sort(a, a + n);" } ],
       "unsureReason": null, "reason": null,
-      "inSample": false
+      "inSample": false,
+      "reviewedVerdict": null, "reviewedAt": null, "reviewNote": null
     }
   ]
 }

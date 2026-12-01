@@ -183,6 +183,9 @@ test('§4 each item carries the TA’s deduction, the evidence, the source and t
     unsureReason: null,
     reason: null,
     inSample: false,
+    reviewedVerdict: null,
+    reviewedAt: null,
+    reviewNote: null,
   });
   const aliceC2 = r.body.items.find(
     (i: { submissionId: number; constraint: string }) => i.submissionId === aliceNow && i.constraint === 'C2',
@@ -223,10 +226,12 @@ test('§4 counted submissions not reviewed yet are counted as pending', async ()
   assert.equal(r.body.pendingSubmissions, 1);
 });
 
-test('§4 nothing publishes a mark in PA#3: there is no publish endpoint', async () => {
+test('§4 publish refuses with 409 reviews-pending while queued items are unreviewed', async () => {
   const res = await fetch(`${srv.base}/labs/${LAB.open}/publish`, {
     method: 'POST',
     headers: { authorization: `Bearer ${TOKENS.tara}` },
   });
-  assert.equal(res.status, 404);
+  assert.equal(res.status, 409);
+  const body = (await res.json()) as { type: string };
+  assert.equal(body.type, `${PROBLEM}reviews-pending`);
 });

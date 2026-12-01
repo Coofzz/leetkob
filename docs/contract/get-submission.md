@@ -81,7 +81,8 @@ Output over the 1 MB limit is reported as `runtime_error` / `RE`
 
 `state` is `pending` (not reviewed yet), `done`, or `not-reviewed` (not Accepted, or not the student's
 latest submission: FAQ-02). `deduction` is the TA's, from the lab. **A student's response has no `review`
-field at all**, whatever the state.
+field at all**, whatever the state. Only after `POST /labs/{labId}/publish`, the student's counted
+submission includes `publishedMark` (`{ mark, baseMark, totalDeduction, publishedAt, deductions }`).
 
 ## 5. Change policy
 

@@ -4,13 +4,12 @@ import { appendFileSync } from 'node:fs';
 import type { Prompt } from './prompt.ts';
 
 /** The model the product uses unless LLM_MODEL says otherwise. gemini-2.5-flash answers 404 for new keys. */
-export const DEFAULT_MODEL = 'gemini-3.6-flash';
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
-// Paid-tier price of gemini-3.6-flash per million tokens, valid through 2026-12-31 (from 2027-01-01: 1.50 and
-// 7.50), from https://ai.google.dev/gemini-api/docs/pricing, read 2026-11-23. Output includes thinking tokens.
-// We run on the free tier (0 USD); the cost is computed at the paid price so the cost of a lab is known if
-// billing is ever enabled.
-export const PRICE_PER_MILLION = { input: 0.75, output: 3.75 };
+// Paid-tier reference price of gemini-3.5-flash-lite per million tokens (output includes thinking tokens).
+// We run on the free tier (0 USD); the cost is computed at the paid price so the cost of a lab and
+// per-lab cost caps are tracked even when billing is disabled.
+export const PRICE_PER_MILLION = { input: 0.3, output: 2.5 };
 
 export function costUsd(promptTokens: number, outputTokens: number): number {
   const usd = (promptTokens * PRICE_PER_MILLION.input + outputTokens * PRICE_PER_MILLION.output) / 1_000_000;

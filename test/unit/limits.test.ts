@@ -17,7 +17,8 @@ const source = [
   'int main() {', //                                 3
   '  int a, b; std::cin >> a >> b; // read', //      4
   '  std::cout << a + b << "\\n";', //               5
-  '}', //                                            6
+  '  // std::sort(a, b);', //                        6
+  '}', //                                            7
   '',
 ].join('\n');
 
@@ -149,6 +150,22 @@ test('evidence that does not match the code, or a violation without evidence, is
     assert.equal(r.C2?.verdict, 'unsure', json(evidence));
     assert.equal(r.C2?.unsureReason, 'evidence-mismatch');
     assert.equal(r.C1?.verdict, 'pass');
+  }
+});
+
+test('evidence with right text at wrong line or from a stripped comment is unsure (evidence-mismatch)', async () => {
+  const cases = [
+    [{ line: 2, text: 'std::cout << a + b << "\\n";' }], // right text (line 5) at wrong line number (2)
+    [{ line: 6, text: '// std::sort(a, b);' }], // only exists in a stripped comment
+    [{ line: 6, text: '' }], // blank text left after stripping a comment-only line
+    [{ line: 4, text: 'int a, b; std::cin >> a >> b; // read' }], // includes stripped comment text
+  ];
+  for (const evidence of cases) {
+    const r = await review(
+      answering(json({ verdicts: [good('C1'), good('C2', { verdict: 'violation', evidence })] })),
+    );
+    assert.equal(r.C2?.verdict, 'unsure', json(evidence));
+    assert.equal(r.C2?.unsureReason, 'evidence-mismatch', json(evidence));
   }
 });
 

@@ -9,7 +9,7 @@ Team: Trần Thanh An (23120017) · Nguyễn Viết Toàn (23120096) · Nguyễn
 | Repository (public) and tag | https://github.com/Coofzz/leetkob · tag `pa4` (push after filling live CI runs below) |
 | Deployment | https://20.44.181.81.sslip.io (redeploy from `pa4` via `deploy/update.sh`) |
 | CI run for the `pa4` tag | `<paste GitHub Actions run URL for tag pa4>` |
-| Blocked PR (red `eval` gate) & fixing commit | `<paste PR URL>` · fixing commit `<paste SHA>` |
+| Blocked PR (red `eval` gate) & fixing commit | https://github.com/LeetKob/leetkob/pull/27 (blocked on red `eval`, fixed by `51281c8`) · follow-up https://github.com/LeetKob/leetkob/pull/81 (fixed by `ede0c82`) |
 | Model host for held-out run | `generativelanguage.googleapis.com` (HTTPS port 443, Gemini REST API `v1beta/models/gemini-3.5-flash-lite:generateContent`) |
 | Checker command (run in `docker/checker.Dockerfile`) | `node --import tsx src/checker/cli.ts --data /data` (reads `LLM_API_KEY`, `LLM_MODEL=gemini-3.5-flash-lite`, `LLM_TIMEOUT_MS`, `LLM_MIN_INTERVAL_MS` from `marking.env`) |
 
@@ -23,18 +23,18 @@ Team: Trần Thanh An (23120017) · Nguyễn Viết Toàn (23120096) · Nguyễn
 
 ### Three repeated dev-set runs (same commit)
 
-Run with `node --env-file=.env --import tsx scripts/eval-repeat.ts --data leetkob-eval --runs 3` (fill with actual output after running against your `LLM_API_KEY`):
+Run on commit `ede0c82` with `LLM_MIN_INTERVAL_MS=6000 node --env-file=.env --import tsx scripts/eval-repeat.ts --data leetkob-eval --runs 3`:
 
 | Run | Wrongful | Recall | Unsure rate | Reference cost (USD) |
 |---|---|---|---|---|
-| Run 1 | `<pending>` | `<pending>` | `<pending>` | `<pending>` |
-| Run 2 | `<pending>` | `<pending>` | `<pending>` | `<pending>` |
-| Run 3 | `<pending>` | `<pending>` | `<pending>` | `<pending>` |
+| Run 1 | 0 | 97.3% (36/37) | 2.0% (2/102) | $0.0203 |
+| Run 2 | 0 | 94.6% (35/37) | 0.0% (0/102) | $0.0216 |
+| Run 3 | 0 | 94.6% (35/37) | 0.0% (0/102) | $0.0218 |
 
-- Pairs changing verdict across the 3 runs: `<pending>`
-- Recall range (lowest – highest): `<pending>`
-- Unsure rate range (lowest – highest): `<pending>`
-- **Cost of one CI run** (39 dev-set calls + 10 own-case calls ≈ 49 model calls, using `gemini-3.5-flash-lite` reference rates $0.30/1M input and $2.50/1M output tokens, ~853 in / ~658 out per call from [`runs/dev-2026-11-23/`](runs/dev-2026-11-23/README.md)): **0 USD** on the free tier; **~0.093 USD** at paid reference pricing (`49 × $0.0019`).
+- Pairs changing verdict across the 3 runs: **3**
+- Recall range (lowest – highest): **94.6% – 97.3%**
+- Unsure rate range (lowest – highest): **0.0% – 2.0%**
+- **Cost of one CI run** (39 dev-set calls + 10 own-case calls ≈ 49 model calls on `gemini-3.5-flash-lite` with `thinkingLevel: 'low'`, paid reference rates $0.30/1M input and $2.50/1M output tokens): **0 USD** on the free tier; **~0.027 USD** at paid reference pricing (measured dev-set average `$0.0212` for 39 calls, plus ~$0.0054 for 10 own-case calls).
 
 ## Criterion 3 — Guardrails (test commit before code commit, fake model, no network)
 

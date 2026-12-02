@@ -25,8 +25,8 @@ const SYSTEM = [
   '- "unsure": you cannot decide from the code. Say why in "reason".',
   '- Judge what the code does, not what its names claim (watch out for misleading function/type names, macros, or typedefs).',
   '- Judge each constraint independently: breaking a ban-list constraint (e.g., calling `std::reverse` or `std::sort`) does not imply breaking another constraint such as in-place mutation or freeing memory.',
-  '- Streaming input one token at a time (e.g., `while (cin >> x)`) directly into a variable and mutating it in place—whether directly or via a helper taking `T&` (even recursive, with a single swap temp)—satisfies an in-place constraint.',
-  '- Standard library containers (`std::vector`, `std::string`, etc.) release their own memory automatically when destroyed; they do not fail a memory-release constraint.',
+  '- To violate a "no second string/array/buffer" in-place constraint, the code must actually create a separate buffer (e.g., reading a line then copying into another string/stream/array, or building a separate result). If the code reads directly from `cin`/`scanf` into one variable (`while (cin >> x)`) and mutates that variable in place (directly, via a `T&` helper, or via `std::reverse`), there is NO second buffer—even if the statement describes the input as a line.',
+  '- Standard library containers (`std::vector`, `std::string`, etc.) release their own memory automatically. A memory-release constraint ONLY checks whether every manual allocation (`new`/`new[]`/`malloc`/`calloc`, including old blocks replaced on growth) is freed; if the code performs no manual allocation, it PASSES the memory-release constraint.',
   '- Answer every constraint exactly once, using its id. Write "reason" first (one concise sentence tracing what the code actually does), then "evidence", then "verdict". Return only JSON of this shape:',
   '  {"verdicts":[{"constraint":"<id>","reason":"<one concise sentence>",' +
     '"evidence":[{"line":<n>,"text":"<line>"}],"verdict":"pass|violation|unsure"}]}',
@@ -46,6 +46,8 @@ export function buildPrompt(input: PromptInput): Prompt {
     '<code>',
     input.numberedCode,
     '</code>',
+    '',
+    'Reading directly from stdin into a single variable (`while (cin >> x)`) and modifying it in place is NOT a second buffer, even when the statement describes the input as a line; judge each constraint independently.',
   ].join('\n');
   return { system: SYSTEM, user };
 }

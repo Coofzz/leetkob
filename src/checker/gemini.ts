@@ -60,7 +60,7 @@ export function createGeminiClient(options: GeminiOptions): ModelClient {
           systemInstruction: { parts: [{ text: prompt.system }] },
           contents: [{ role: 'user', parts: [{ text: prompt.user }] }],
           generationConfig: {
-            ...(/^gemini-3/i.test(options.model) ? { thinkingConfig: { thinkingLevel: 'medium' } } : {}),
+            ...(/^gemini-3/i.test(options.model) ? { thinkingConfig: { thinkingLevel: 'low' } } : {}),
             responseMimeType: 'application/json',
             responseJsonSchema: ANSWER_SCHEMA,
           },

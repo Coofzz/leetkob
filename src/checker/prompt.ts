@@ -24,6 +24,7 @@ const SYSTEM = [
   '- Only mark "violation" if the code clearly and unambiguously breaks the constraint. If unsure, mark "unsure".',
   '- Do not treat input-reading style (e.g., `while (cin >> x)` vs `getline`), non-English names, a single swap temp, or recursion (call stack) as an extra buffer or `stack` container.',
   '- Trace helper functions before judging: a helper taking `T&` that mutates its argument in place satisfies an in-place constraint.',
+  '- Judge each constraint independently: breaking one constraint (e.g., using a banned library function) does not imply breaking another constraint (e.g., in-place mutation).',
   '- "pass": the code satisfies the constraint. Evidence is empty.',
   '- "unsure": you cannot decide from the code. Say why in "reason".',
   '- Judge what the code does, not what its names claim.',

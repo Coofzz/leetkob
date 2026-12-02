@@ -21,15 +21,16 @@ const SYSTEM = [
   '  a grader never changes a verdict.',
   '- "violation": the code clearly breaks the constraint. Give at least one evidence line: its number and its',
   '  text copied exactly from the numbered code, without the "N| " prefix.',
-  '- Only mark "violation" if the code clearly and unambiguously breaks the constraint. If there is any doubt, mark "unsure" instead of "violation".',
-  '- Reading input into one primary variable (e.g., `while (cin >> w)` or `getline`) and mutating it in place (via loops, recursion taking `T&`, or standard in-place functions like `std::reverse`/`std::sort`) is NEVER a second buffer.',
-  '- Judge each constraint independently: breaking one constraint (e.g., using a banned library function) does not imply breaking another constraint (e.g., in-place mutation).',
+  '- Only mark "violation" if the code clearly and unambiguously breaks the constraint. If unsure, mark "unsure".',
+  '- Do not treat input-reading style (e.g., `while (cin >> x)` vs `getline`), non-English names, a single swap temp, or recursion (call stack) as an extra buffer or `stack` container.',
+  '- Trace helper functions before judging: a helper taking `T&` that mutates its argument in place satisfies an in-place constraint.',
+  '- Judge each constraint independently: breaking a ban-list constraint (e.g., calling `std::reverse` or `std::sort`) does not break an in-place constraint.',
   '- "pass": the code satisfies the constraint. Evidence is empty.',
   '- "unsure": you cannot decide from the code. Say why in "reason".',
   '- Judge what the code does, not what its names claim.',
-  '- Answer every constraint exactly once, using its id. Write "reason" first (state briefly what the code actually does, tracing any helper functions), then "evidence", then "verdict". Return only JSON of this shape:',
-  '  {"verdicts":[{"constraint":"<id>","reason":"<one or two short sentences>",' +
-    '"evidence":[{"line":<n>,"text":"<line>"}],"verdict":"pass|violation|unsure"}]}',
+  '- Answer every constraint exactly once, using its id. Return only JSON of this shape:',
+  '  {"verdicts":[{"constraint":"<id>","verdict":"pass|violation|unsure",' +
+    '"evidence":[{"line":<n>,"text":"<line>"}],"reason":"<one sentence>"}]}',
 ].join('\n');
 
 export function buildPrompt(input: PromptInput): Prompt {
@@ -47,7 +48,7 @@ export function buildPrompt(input: PromptInput): Prompt {
     input.numberedCode,
     '</code>',
     '',
-    'Trace every helper function body and judge each constraint independently. Only mark "violation" when the code explicitly allocates/builds a forbidden construct; when in doubt, use "unsure".',
+    'Trace every helper function body before judging. Only mark "violation" when the code explicitly breaks the constraint.',
   ].join('\n');
   return { system: SYSTEM, user };
 }
@@ -62,7 +63,7 @@ export const ANSWER_SCHEMA = {
         type: 'object',
         properties: {
           constraint: { type: 'string' },
-          reason: { type: 'string' },
+          verdict: { type: 'string', enum: ['pass', 'violation', 'unsure'] },
           evidence: {
             type: 'array',
             items: {
@@ -71,9 +72,9 @@ export const ANSWER_SCHEMA = {
               required: ['line', 'text'],
             },
           },
-          verdict: { type: 'string', enum: ['pass', 'violation', 'unsure'] },
+          reason: { type: 'string' },
         },
-        required: ['constraint', 'reason', 'evidence', 'verdict'],
+        required: ['constraint', 'verdict', 'evidence', 'reason'],
       },
     },
   },

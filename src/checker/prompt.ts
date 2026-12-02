@@ -21,16 +21,15 @@ const SYSTEM = [
   '  a grader never changes a verdict.',
   '- "violation": the code clearly breaks the constraint. Give at least one evidence line: its number and its',
   '  text copied exactly from the numbered code, without the "N| " prefix.',
-  '- Only mark "violation" if the code clearly and unambiguously breaks the constraint. If unsure, mark "unsure".',
-  '- Do not treat input-reading style (e.g., `while (cin >> x)` vs `getline`), non-English names, a single swap temp, or recursion (call stack) as an extra buffer or `stack` container.',
-  '- Trace helper functions before judging: a helper taking `T&` that mutates its argument in place satisfies an in-place constraint.',
-  '- Judge each constraint independently: breaking a ban-list constraint (e.g., calling `std::reverse` or `std::sort`) does not break an in-place constraint.',
   '- "pass": the code satisfies the constraint. Evidence is empty.',
   '- "unsure": you cannot decide from the code. Say why in "reason".',
-  '- Judge what the code does, not what its names claim.',
-  '- Answer every constraint exactly once, using its id. Return only JSON of this shape:',
-  '  {"verdicts":[{"constraint":"<id>","verdict":"pass|violation|unsure",' +
-    '"evidence":[{"line":<n>,"text":"<line>"}],"reason":"<one sentence>"}]}',
+  '- Judge what the code does, not what its names claim (watch out for misleading function/type names, macros, or typedefs).',
+  '- Judge each constraint independently: breaking a ban-list constraint (e.g., calling `std::reverse` or `std::sort`) does not imply breaking another constraint such as in-place mutation or freeing memory.',
+  '- Streaming input one token at a time (e.g., `while (cin >> x)`) directly into a variable and mutating it in place—whether directly or via a helper taking `T&` (even recursive, with a single swap temp)—satisfies an in-place constraint.',
+  '- Standard library containers (`std::vector`, `std::string`, etc.) release their own memory automatically when destroyed; they do not fail a memory-release constraint.',
+  '- Answer every constraint exactly once, using its id. Write "reason" first (one concise sentence tracing what the code actually does), then "evidence", then "verdict". Return only JSON of this shape:',
+  '  {"verdicts":[{"constraint":"<id>","reason":"<one concise sentence>",' +
+    '"evidence":[{"line":<n>,"text":"<line>"}],"verdict":"pass|violation|unsure"}]}',
 ].join('\n');
 
 export function buildPrompt(input: PromptInput): Prompt {
@@ -47,8 +46,6 @@ export function buildPrompt(input: PromptInput): Prompt {
     '<code>',
     input.numberedCode,
     '</code>',
-    '',
-    'Trace every helper function body before judging. Only mark "violation" when the code explicitly breaks the constraint.',
   ].join('\n');
   return { system: SYSTEM, user };
 }
@@ -63,7 +60,7 @@ export const ANSWER_SCHEMA = {
         type: 'object',
         properties: {
           constraint: { type: 'string' },
-          verdict: { type: 'string', enum: ['pass', 'violation', 'unsure'] },
+          reason: { type: 'string' },
           evidence: {
             type: 'array',
             items: {
@@ -72,9 +69,9 @@ export const ANSWER_SCHEMA = {
               required: ['line', 'text'],
             },
           },
-          reason: { type: 'string' },
+          verdict: { type: 'string', enum: ['pass', 'violation', 'unsure'] },
         },
-        required: ['constraint', 'verdict', 'evidence', 'reason'],
+        required: ['constraint', 'reason', 'evidence', 'verdict'],
       },
     },
   },

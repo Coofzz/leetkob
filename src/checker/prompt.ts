@@ -27,9 +27,9 @@ const SYSTEM = [
   '- "pass": the code satisfies the constraint. Evidence is empty.',
   '- "unsure": you cannot decide from the code. Say why in "reason".',
   '- Judge what the code does, not what its names claim.',
-  '- Answer every constraint exactly once, using its id. Return only JSON of this shape:',
-  '  {"verdicts":[{"constraint":"<id>","verdict":"pass|violation|unsure",' +
-    '"evidence":[{"line":<n>,"text":"<line>"}],"reason":"<one sentence>"}]}',
+  '- Answer every constraint exactly once, using its id. Write "reason" first (state briefly what the code actually does, tracing any helper functions), then "evidence", then "verdict". Return only JSON of this shape:',
+  '  {"verdicts":[{"constraint":"<id>","reason":"<one or two short sentences>",' +
+    '"evidence":[{"line":<n>,"text":"<line>"}],"verdict":"pass|violation|unsure"}]}',
 ].join('\n');
 
 export function buildPrompt(input: PromptInput): Prompt {
@@ -62,7 +62,7 @@ export const ANSWER_SCHEMA = {
         type: 'object',
         properties: {
           constraint: { type: 'string' },
-          verdict: { type: 'string', enum: ['pass', 'violation', 'unsure'] },
+          reason: { type: 'string' },
           evidence: {
             type: 'array',
             items: {
@@ -71,9 +71,9 @@ export const ANSWER_SCHEMA = {
               required: ['line', 'text'],
             },
           },
-          reason: { type: 'string' },
+          verdict: { type: 'string', enum: ['pass', 'violation', 'unsure'] },
         },
-        required: ['constraint', 'verdict', 'evidence', 'reason'],
+        required: ['constraint', 'reason', 'evidence', 'verdict'],
       },
     },
   },

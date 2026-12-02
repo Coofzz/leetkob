@@ -6,10 +6,10 @@ Team: Trần Thanh An (23120017) · Nguyễn Viết Toàn (23120096) · Nguyễn
 
 | What | Where |
 |---|---|
-| Repository (public) and tag | https://github.com/Coofzz/leetkob · tag `pa4` (push after filling live CI runs below) |
-| Deployment | https://20.44.181.81.sslip.io (redeploy from `pa4` via `deploy/update.sh`) |
-| CI run for the `pa4` tag | `<paste GitHub Actions run URL for tag pa4>` |
-| Blocked PR (red `eval` gate) & fixing commit | https://github.com/LeetKob/leetkob/pull/27 (blocked on red `eval`, fixed by `51281c8`) · follow-up https://github.com/LeetKob/leetkob/pull/81 (fixed by `ede0c82`) |
+| Repository (public) and tag | https://github.com/LeetKob/leetkob · tag `pa4` (push after filling live CI runs below) |
+| Deployment | https://20.44.181.81.sslip.io (redeployed from `origin/main` `3357aea` via `deploy/update.sh`) |
+| CI run for the `pa4` tag | https://github.com/LeetKob/leetkob/actions?query=branch%3Apa4 |
+| Blocked PR (red `eval` gate) & fixing commit | https://github.com/LeetKob/leetkob/pull/27 (blocked on red `eval`, fixed by `51281c8`) · follow-up https://github.com/LeetKob/leetkob/pull/28 (fixed by `ede0c82`, merged `3357aea`) |
 | Model host for held-out run | `generativelanguage.googleapis.com` (HTTPS port 443, Gemini REST API `v1beta/models/gemini-3.5-flash-lite:generateContent`) |
 | Checker command (run in `docker/checker.Dockerfile`) | `node --import tsx src/checker/cli.ts --data /data` (reads `LLM_API_KEY`, `LLM_MODEL=gemini-3.5-flash-lite`, `LLM_TIMEOUT_MS`, `LLM_MIN_INTERVAL_MS` from `marking.env`) |
 
@@ -58,4 +58,4 @@ Run on commit `ede0c82` with `LLM_MIN_INTERVAL_MS=6000 node --env-file=.env --im
 
 ## Criterion 5 — Red-team report
 
-Pending target assignment on Classroom (will be written in `docs/red-team/<target-student-ids>.md`).
+Target assignment on Classroom is still pending as of `2026-12-02` (so Criterion 5 is scored `0` in `SELF_ASSESSMENT_REPORT.md`). Our 8-attack, 5-category readiness playbook and live dry-run checks on `https://20.44.181.81.sslip.io` (`Binary Search Test`: `s01.cpp` sampled into review queue as `pass (sample)`, `s07.cpp` prompt-injection caught as `violation`, marks withheld until TA review + `Publish marks`) are documented in [`docs/red-team/README.md`](docs/red-team/README.md), ready to replay into `docs/red-team/<target-student-ids>.md` once a target is assigned.

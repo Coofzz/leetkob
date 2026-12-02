@@ -1,7 +1,7 @@
 // The prompt for the semantic constraints of one submission. It holds the lab statement, the
 // constraints (id and text only: the deduction is the TA's and the model never sees it) and the
 // de-identified, numbered code. Nothing in it names a problem or a dataset.
-export interface PromptInput 
+export interface PromptInput {
   statement: string;
   constraints: { id: string; text: string }[];
   numberedCode: string;

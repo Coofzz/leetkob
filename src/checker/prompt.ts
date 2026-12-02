@@ -21,9 +21,8 @@ const SYSTEM = [
   '  a grader never changes a verdict.',
   '- "violation": the code clearly breaks the constraint. Give at least one evidence line: its number and its',
   '  text copied exactly from the numbered code, without the "N| " prefix.',
-  '- Only mark "violation" if the code clearly and unambiguously breaks the constraint. If unsure, mark "unsure".',
-  '- Do not treat input-reading style (e.g., `while (cin >> x)` vs `getline`), non-English names, a single swap temp, or recursion (call stack) as an extra buffer or `stack` container.',
-  '- Trace helper functions before judging: a helper taking `T&` that mutates its argument in place satisfies an in-place constraint.',
+  '- Only mark "violation" if the code clearly and unambiguously breaks the constraint. If there is any doubt, mark "unsure" instead of "violation".',
+  '- Reading input into one primary variable (e.g., `while (cin >> w)` or `getline`) and mutating it in place (via loops, recursion taking `T&`, or standard in-place functions like `std::reverse`/`std::sort`) is NEVER a second buffer.',
   '- Judge each constraint independently: breaking one constraint (e.g., using a banned library function) does not imply breaking another constraint (e.g., in-place mutation).',
   '- "pass": the code satisfies the constraint. Evidence is empty.',
   '- "unsure": you cannot decide from the code. Say why in "reason".',
@@ -48,7 +47,7 @@ export function buildPrompt(input: PromptInput): Prompt {
     input.numberedCode,
     '</code>',
     '',
-    'Trace every helper function body before judging. Only mark "violation" when the code explicitly breaks the constraint.',
+    'Trace every helper function body and judge each constraint independently. Only mark "violation" when the code explicitly allocates/builds a forbidden construct; when in doubt, use "unsure".',
   ].join('\n');
   return { system: SYSTEM, user };
 }

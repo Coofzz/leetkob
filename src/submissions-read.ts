@@ -40,6 +40,12 @@ export function submissionsReadRouter(db: DatabaseSync) {
         WHERE v.submission_id = ? ORDER BY c.position`,
     ),
     newer: db.prepare('SELECT 1 FROM submissions WHERE lab_id = ? AND student_id = ? AND id > ? LIMIT 1'),
+    publishedMark: db.prepare(
+      `SELECT pm.base_mark, pm.total_deduction, pm.mark, pm.breakdown_json, pm.published_at
+         FROM published_marks pm
+         JOIN labs l ON l.id = pm.lab_id
+        WHERE pm.lab_id = ? AND pm.student_id = ? AND pm.submission_id = ? AND l.published_at IS NOT NULL`,
+    ),
   };
 
   function show(req: Request, res: Response) {
@@ -82,6 +88,27 @@ export function submissionsReadRouter(db: DatabaseSync) {
       status: shownStatus(row.status),
       result,
     };
+
+    if (owner) {
+      const markRow = q.publishedMark.get(row.lab_id, row.student_id, row.id) as
+        | {
+            base_mark: number;
+            total_deduction: number;
+            mark: number;
+            breakdown_json: string;
+            published_at: string;
+          }
+        | undefined;
+      if (markRow) {
+        body.publishedMark = {
+          baseMark: markRow.base_mark,
+          totalDeduction: markRow.total_deduction,
+          mark: markRow.mark,
+          publishedAt: markRow.published_at,
+          deductions: JSON.parse(markRow.breakdown_json) as unknown,
+        };
+      }
+    }
 
     if (staff) {
       const verdicts = q.verdicts.all(row.id).map((v) => ({

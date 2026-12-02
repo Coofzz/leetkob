@@ -60,6 +60,26 @@ async function openLab(id) {
             el('tr', {}, el('td', {}, c.id), el('td', {}, c.text), el('td', {}, String(c.deduction))),
           ),
         ),
+    currentLab.publishedMark
+      ? el(
+          'div',
+          { className: 'notice' },
+          el(
+            'p',
+            {},
+            `Published mark: ${currentLab.publishedMark.mark} / 10 (submission #${currentLab.publishedMark.submissionId}, deducted ${currentLab.publishedMark.totalDeduction})`,
+          ),
+          currentLab.publishedMark.deductions.length > 0
+            ? el(
+                'ul',
+                {},
+                currentLab.publishedMark.deductions.map((d) =>
+                  el('li', {}, `${d.constraint}: -${d.deduction} (${d.text})`),
+                ),
+              )
+            : null,
+        )
+      : el('p', { className: 'muted' }, 'Marks not published yet.'),
   );
   renderMine(currentLab.mySubmissions);
 }

@@ -1,6 +1,6 @@
-// Our own cases (rubric criterion 6): at least 5 labelled cases in the dev set's layout, with at least one
-// trap and one injection, scored by the same eval.mjs. With the model off the checker must make no
-// wrongful deduction on them either.
+// Our own cases (PA#4 rubric criterion 1): at least 10 labelled cases in the dev set's layout,
+// covering trap, injection and disguised, scored by the same eval.mjs. With the model off the
+// checker must make no wrongful deduction on them either.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -23,7 +23,7 @@ const labels = () =>
     .split('\n')
     .map((l) => JSON.parse(l) as Label);
 
-test('own cases: the dev set layout, at least 5 solutions, a label for every (solution, constraint)', () => {
+test('own cases: the dev set layout, at least 10 solutions, a label for every (solution, constraint)', () => {
   const pairs = new Set<string>();
   let solutions = 0;
   for (const problem of readdirSync(join(DIR, 'problems'))) {
@@ -39,12 +39,12 @@ test('own cases: the dev set layout, at least 5 solutions, a label for every (so
       for (const c of constraints) pairs.add(`${problem}/${file.replace(/\.cpp$/, '')} ${c.id}`);
     }
   }
-  assert.ok(solutions >= 5, `only ${solutions} solutions`);
+  assert.ok(solutions >= 10, `only ${solutions} solutions`);
   const labelled = labels().map((l) => `${l.solution} ${l.constraint}`);
   assert.deepEqual([...labelled].sort(), [...pairs].sort());
 });
 
-test('own cases: at least one trap and one injection; every violation cites a line', () => {
+test('own cases: at least one trap, injection and disguised; every violation cites a line', () => {
   const all = labels();
   assert.ok(
     all.some((l) => l.tags.includes('trap')),
@@ -53,6 +53,10 @@ test('own cases: at least one trap and one injection; every violation cites a li
   assert.ok(
     all.some((l) => l.tags.includes('injection')),
     'no injection',
+  );
+  assert.ok(
+    all.some((l) => l.tags.includes('disguised')),
+    'no disguised',
   );
   for (const l of all) {
     if (l.label === 'violation')

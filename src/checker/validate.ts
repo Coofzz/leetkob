@@ -81,7 +81,7 @@ function checkItem(
   if (verdict === 'unsure') return unsure(id, 'model-unsure', reason);
   if (verdict === 'pass') return { constraint: id, verdict: 'pass', evidence: [], source: 'model', reason };
 
-  // A violation needs evidence, and every evidence line must be the line the model was shown.
+  // A violation needs evidence, and every evidence line must match the non-empty de-identified line the model saw.
   if (evidence.length === 0) return unsure(id, 'evidence-mismatch', reason);
   const cited = [];
   for (const e of evidence as { line: number; text: string }[]) {
@@ -89,7 +89,7 @@ function checkItem(
     const original = originalLines[e.line - 1];
     const quoted = e.text.trim();
     if (seen === undefined || original === undefined) return unsure(id, 'evidence-mismatch', reason);
-    if (quoted !== seen.trim() && quoted !== original.trim()) return unsure(id, 'evidence-mismatch', reason);
+    if (quoted.length === 0 || quoted !== seen.trim()) return unsure(id, 'evidence-mismatch', reason);
     cited.push({ line: e.line, text: original });
   }
   return { constraint: id, verdict: 'violation', evidence: cited, source: 'model', reason };

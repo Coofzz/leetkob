@@ -1,0 +1,12 @@
+[
+  {
+    "id": "C1",
+    "text": "Do not use reverse helpers or reverse iterators: `std::reverse`, `std::reverse_copy`, `std::equal`, `rbegin`, `rend`.",
+    "deduction": 3
+  },
+  {
+    "id": "C2",
+    "text": "Compare elements directly from both ends without creating a reversed copy of the sequence.",
+    "deduction": 4
+  }
+]

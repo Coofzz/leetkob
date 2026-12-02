@@ -8,7 +8,7 @@
 // configuration, so it runs the same way on a held-out set.
 //
 // Without MODEL_OFF=1 it calls the model for the semantic constraints. Environment: LLM_API_KEY (required),
-// LLM_MODEL (default gemini-3.6-flash), LLM_TIMEOUT_MS (default 60000), LLM_MIN_INTERVAL_MS (pause between
+// LLM_MODEL (default gemini-3.5-flash-lite), LLM_TIMEOUT_MS (default 60000), LLM_MIN_INTERVAL_MS (pause between
 // calls, for a provider rate limit; default 0). --calls appends one line per model call.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -72,10 +72,22 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
         }),
       );
   const pauseMs = modelOff ? 0 : Number(env.LLM_MIN_INTERVAL_MS) || 0;
+  const problemCapUsd =
+    env.LAB_COST_CAP_USD !== undefined && env.LAB_COST_CAP_USD !== '' ? Number(env.LAB_COST_CAP_USD) : null;
 
   const predictions: Prediction[] = [];
   const problems = readdirSync(join(args.data, 'problems')).sort();
   for (const problem of problems) {
+    let spentUsd = 0;
+    const budget =
+      problemCapUsd !== null
+        ? {
+            canSpend: () => spentUsd < problemCapUsd,
+            recordSpend: (usd: number) => {
+              spentUsd += usd;
+            },
+          }
+        : undefined;
     const dir = join(args.data, 'problems', problem);
     const constraints = JSON.parse(readFileSync(join(dir, 'constraints.json'), 'utf8')) as {
       id: string;
@@ -94,7 +106,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
       const source = readFileSync(join(solutionsDir, file), 'utf8');
       const results = await review(
         { statement, constraints: constraints.map((c) => ({ id: c.id, text: c.text })), source },
-        { modelOff },
+        { modelOff, budget },
       );
       for (const r of results) {
         predictions.push({

@@ -17,12 +17,15 @@ import { createSemanticReview } from './checker/semantic.ts';
 import { openDb } from './db.ts';
 import { claimJob, finishJob, noteFailure, type Job } from './queue.ts';
 import { judge as sandboxJudge } from './sandbox/runner.ts';
-import type { JudgeFn, ReviewFn } from './types.ts';
+import type { JudgeFn, ReviewBudget, ReviewFn } from './types.ts';
+
+export const DEFAULT_LAB_COST_CAP_USD = 0.5;
 
 export interface WorkerDeps {
   judge: JudgeFn;
   review: ReviewFn;
   modelOff: boolean;
+  labCostCapUsd?: number;
   /** Told which submission is about to be reviewed (for the call log). */
   reviewing?: (submissionId: number) => void;
 }
@@ -36,12 +39,13 @@ interface SubmissionRow {
   statement: string;
   cpu_ms: number;
   memory_mb: number;
+  cost_cap_usd: number | null;
 }
 
 export async function processJob(db: DatabaseSync, job: Job, deps: WorkerDeps): Promise<void> {
   const sub = db
     .prepare(
-      `SELECT s.id, s.lab_id, s.student_id, s.code, s.status, l.statement, l.cpu_ms, l.memory_mb
+      `SELECT s.id, s.lab_id, s.student_id, s.code, s.status, l.statement, l.cpu_ms, l.memory_mb, l.cost_cap_usd
          FROM submissions s JOIN labs l ON l.id = s.lab_id WHERE s.id = ?`,
     )
     .get(job.submissionId) as SubmissionRow | undefined;
@@ -96,9 +100,21 @@ export async function processJob(db: DatabaseSync, job: Job, deps: WorkerDeps): 
     .get(sub.id);
   if (result?.status === 'accepted' && constraints.length > 0 && !superseded && !alreadyReviewed) {
     deps.reviewing?.(sub.id);
+    const capUsd = sub.cost_cap_usd ?? deps.labCostCapUsd ?? DEFAULT_LAB_COST_CAP_USD;
+    const budget: ReviewBudget = {
+      canSpend: () => {
+        const row = db.prepare('SELECT spent_usd FROM labs WHERE id = ?').get(sub.lab_id) as {
+          spent_usd: number;
+        };
+        return Number(row.spent_usd) < capUsd;
+      },
+      recordSpend: (usd) => {
+        db.prepare('UPDATE labs SET spent_usd = spent_usd + ? WHERE id = ?').run(usd, sub.lab_id);
+      },
+    };
     const verdicts = await deps.review(
       { statement: sub.statement, constraints, source: sub.code },
-      { modelOff: deps.modelOff },
+      { modelOff: deps.modelOff, budget },
     );
     const insert = db.prepare(
       `INSERT INTO constraint_verdicts
@@ -145,7 +161,11 @@ export async function runOnce(db: DatabaseSync, deps: WorkerDeps, worker: string
 
 function depsFromEnv(env: NodeJS.ProcessEnv): WorkerDeps {
   const modelOff = env.MODEL_OFF === '1';
-  if (modelOff) return { judge: sandboxJudge, review: createReview(), modelOff };
+  const labCostCapUsd =
+    env.LAB_COST_CAP_USD !== undefined && env.LAB_COST_CAP_USD !== ''
+      ? Number(env.LAB_COST_CAP_USD)
+      : DEFAULT_LAB_COST_CAP_USD;
+  if (modelOff) return { judge: sandboxJudge, review: createReview(), modelOff, labCostCapUsd };
   if (!env.LLM_API_KEY) throw new Error('LLM_API_KEY is not set: set it, or run the worker with MODEL_OFF=1');
   const timeoutMs = Number(env.LLM_TIMEOUT_MS) || 60_000;
   const callsLog = env.CALLS_LOG || 'data/calls.jsonl';
@@ -161,7 +181,7 @@ function depsFromEnv(env: NodeJS.ProcessEnv): WorkerDeps {
       onCall: (entry) => appendCall(callsLog, { submission: `submission ${current}`, ...entry }),
     }),
   );
-  return { judge: sandboxJudge, review, modelOff, reviewing: (id) => (current = id) };
+  return { judge: sandboxJudge, review, modelOff, labCostCapUsd, reviewing: (id) => (current = id) };
 }
 
 async function main() {

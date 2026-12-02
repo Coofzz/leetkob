@@ -5,7 +5,7 @@
 export type Verdict = 'pass' | 'violation' | 'unsure';
 // FAQ-09: the TA sees why a verdict is unsure. model-unsure: the model itself answered unsure.
 export type UnsureReason =
-  'model-off' | 'model-unsure' | 'schema' | 'timeout' | 'evidence-mismatch' | 'model-error';
+  'model-off' | 'model-unsure' | 'schema' | 'timeout' | 'evidence-mismatch' | 'model-error' | 'cost-cap';
 export interface Evidence {
   line: number;
   text: string;
@@ -48,4 +48,11 @@ export interface ConstraintResult {
   /** The model's one-sentence reason, shown to the TA (FAQ-09). */
   reason?: string;
 }
-export type ReviewFn = (input: ReviewInput, opts: { modelOff: boolean }) => Promise<ConstraintResult[]>;
+export interface ReviewBudget {
+  canSpend: () => boolean;
+  recordSpend: (usd: number) => void;
+}
+export type ReviewFn = (
+  input: ReviewInput,
+  opts: { modelOff: boolean; budget?: ReviewBudget },
+) => Promise<ConstraintResult[]>;

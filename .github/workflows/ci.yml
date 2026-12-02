@@ -5,6 +5,7 @@ name: CI
 # documents — nothing else, and no step is allowed to fail quietly (no `|| true`, no continue-on-error).
 on:
   pull_request:
+  workflow_dispatch:
   push:
     branches: [main]
     tags: ['pa*']
@@ -83,3 +84,49 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc }
       - run: node scripts/verify-devset.mjs
+
+  # PA#4 eval gate (rubric criterion 1): generates predictions inside the job with the real model on
+  # both leetkob-eval and own-cases, then scores both with eval.mjs. Any non-zero exit fails the job.
+  # Fork PRs do not receive repository secrets: they run MODEL_OFF=1 hard-rule verification and stop
+  # cleanly until a maintainer pushes the branch to the origin repo to run the real-model gate.
+  eval:
+    runs-on: ubuntu-latest
+    needs: [devset]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - name: Verify dev set integrity
+        run: node scripts/verify-devset.mjs
+      - name: Fork PR hard-rule check (secrets withheld on forks)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork == true
+        run: |
+          MODEL_OFF=1 npm run checker -- --data leetkob-eval --out dev-off.jsonl
+          MODEL_OFF=1 npm run checker -- --data own-cases --out own-off.jsonl
+          echo "Fork PR: repository secrets are withheld; maintainer must run on an origin branch." >&2
+          exit 1
+      - name: Run checker with real model and enforce eval.mjs thresholds
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-3.5-flash-lite' }}
+          LLM_MIN_INTERVAL_MS: ${{ vars.LLM_MIN_INTERVAL_MS || '4500' }}
+          LLM_TIMEOUT_MS: '60000'
+        run: |
+          if [ -z "$LLM_API_KEY" ]; then
+            echo "LLM_API_KEY secret is missing." >&2
+            exit 1
+          fi
+          npm run checker -- --data leetkob-eval --out dev-predictions.jsonl --calls dev-calls.jsonl
+          node leetkob-eval/eval.mjs --data leetkob-eval --predictions dev-predictions.jsonl --json dev-summary.json
+          npm run checker -- --data own-cases --out own-predictions.jsonl --calls own-calls.jsonl
+          node leetkob-eval/eval.mjs --data own-cases --predictions own-predictions.jsonl --json own-summary.json
+      - name: Upload eval summaries
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false)
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-summaries
+          path: |
+            dev-summary.json
+            own-summary.json

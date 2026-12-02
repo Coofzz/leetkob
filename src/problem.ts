@@ -16,6 +16,8 @@ export const PROBLEMS = {
   'idempotency-key-in-flight': { status: 409, title: 'Request in progress' },
   'idempotency-key-reused': { status: 422, title: 'Idempotency-Key reused' },
   'deadline-passed': { status: 422, title: 'Deadline passed' },
+  'reviews-pending': { status: 409, title: 'Reviews pending' },
+  'already-published': { status: 409, title: 'Marks already published' },
   internal: { status: 500, title: 'Internal error' },
 } as const satisfies Record<string, { status: number; title: string }>;
 

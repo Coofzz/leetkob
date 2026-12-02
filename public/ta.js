@@ -48,6 +48,25 @@ async function loadLabs() {
   );
 }
 
+async function decideItem(lab, item, verdict) {
+  const res = await Lk.api('PUT', `/labs/${lab.id}/review-queue/${item.submissionId}/${item.constraint}`, {
+    verdict,
+  });
+  if (!res.ok) return Lk.showError('publish-message', res);
+  fill('publish-message', '');
+  await openQueue(lab);
+}
+
+async function publishLab(lab) {
+  const res = await Lk.api('POST', `/labs/${lab.id}/publish`);
+  if (!res.ok) return Lk.showError('publish-message', res);
+  fill(
+    'publish-message',
+    el('p', { className: 'v-pass' }, `Published marks for ${res.body.studentCount} student(s).`),
+  );
+  await openQueue(lab);
+}
+
 async function openQueue(lab) {
   const res = await Lk.api('GET', `/labs/${lab.id}/review-queue`);
   document.getElementById('queue-section').hidden = false;
@@ -56,7 +75,14 @@ async function openQueue(lab) {
   const q = res.body;
   fill(
     'queue-meta',
-    `${q.countedSubmissions} counted submissions (${q.pendingSubmissions} not reviewed yet) · ${q.passVerdicts} pass verdicts, ${q.sampledPass} sampled · nothing here is a mark until a TA publishes`,
+    `${q.countedSubmissions} counted submissions (${q.pendingSubmissions} not reviewed yet) · ${q.passVerdicts} pass verdicts, ${q.sampledPass} sampled · ${q.unreviewedCount} unreviewed` +
+      (q.publishedAt ? ` · published ${Lk.when(q.publishedAt)}` : ' · not published yet'),
+  );
+  fill(
+    'queue-actions',
+    q.publishedAt
+      ? el('p', { className: 'v-pass' }, `Marks published at ${Lk.when(q.publishedAt)}.`)
+      : el('button', { type: 'button', on: { click: () => publishLab(lab) } }, 'Publish marks'),
   );
   if (q.items.length === 0) return fill('queue', el('p', { className: 'muted' }, 'Nothing to review yet.'));
   fill(
@@ -67,9 +93,17 @@ async function openQueue(lab) {
       el(
         'tr',
         {},
-        ['Student', 'Submission', 'Constraint', 'Deduction', 'Verdict', 'Source', 'Evidence', 'Why'].map(
-          (h) => el('th', {}, h),
-        ),
+        [
+          'Student',
+          'Submission',
+          'Constraint',
+          'Deduction',
+          'Verdict',
+          'Source',
+          'Evidence',
+          'Why',
+          'TA decision',
+        ].map((h) => el('th', {}, h)),
       ),
       q.items.map((i) =>
         el(
@@ -95,6 +129,32 @@ async function openQueue(lab) {
             i.evidence.map((e) => el('div', {}, el('code', {}, `${e.line}: ${e.text.trim()}`))),
           ),
           el('td', {}, [i.unsureReason, i.reason].filter(Boolean).join(' — ')),
+          el(
+            'td',
+            {},
+            i.reviewedVerdict
+              ? el('span', { className: `v-${i.reviewedVerdict}` }, `${i.reviewedVerdict} `)
+              : el('span', { className: 'muted' }, 'pending '),
+            q.publishedAt
+              ? null
+              : [
+                  el(
+                    'button',
+                    { type: 'button', className: 'link', on: { click: () => decideItem(lab, i, 'pass') } },
+                    'Pass',
+                  ),
+                  ' / ',
+                  el(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'link',
+                      on: { click: () => decideItem(lab, i, 'violation') },
+                    },
+                    'Violation',
+                  ),
+                ],
+          ),
         ),
       ),
     ),

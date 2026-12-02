@@ -76,24 +76,19 @@ own user. Step by step, with the checks to run afterwards: [`docs/deploy.md`](do
 
 ## Model and spending cap
 
-The constraint review (PA#3) calls Google Gemini `gemini-3.6-flash` through the Gemini API (set by
-`LLM_MODEL`; `gemini-2.5-flash`, named in PA#2, is no longer served to new keys).
+The constraint review calls Google Gemini `gemini-3.5-flash-lite` through the Gemini API (set by
+`LLM_MODEL`; PA#3 initially tried `gemini-3.6-flash`, whose free tier was capped at 20 requests per day, and
+`gemini-2.5-flash` is no longer served to new keys).
 The API key lives only in `.env` (git-ignored) and in no other place. Spending cap: **0 USD per month** —
 the key belongs to a Google AI Studio project with no billing account, so it can only use the free tier
-and can never be charged. The team decided to keep the free tier for PA#3: following the flow takes only
-a few calls a day, well inside the quota. Before PA#4 we will enable billing with 5 USD prepaid and a
-monthly budget cap of 5 USD set in Google Cloud Billing first, so the key can never cost more.
+and can never be charged.
 
-**Cost of one lab of 80 submissions**, measured on the committed dev-set run
-([`runs/dev-2026-11-23/`](runs/dev-2026-11-23/README.md)): one model call per counted submission, only for
-the constraints the hard rules leave; on average 852.9 input and 657.7 output tokens per call (output
-includes thinking). At the paid price of `gemini-3.6-flash` until 2026-12-31 (0.75 USD per million input
-tokens, 3.75 per million output tokens):
+**Reference cost of one lab of 80 submissions** (at the paid-tier rate of `gemini-3.5-flash-lite`: 0.30 USD
+per million input tokens, 2.50 USD per million output tokens including thinking, using the 852.9 input and
+657.7 output tokens per call measured on [`runs/dev-2026-11-23/`](runs/dev-2026-11-23/README.md)):
 
-- one call: (852.9 × 0.75 + 657.7 × 3.75) / 1 000 000 = 0.0031 USD
-- one lab: 80 × 0.0031 = **0.25 USD** (0.50 USD at the 2027 price, 1.50 / 7.50)
+- one call: (852.9 × 0.30 + 657.7 × 2.50) / 1 000 000 = 0.0019 USD
+- one lab: 80 × 0.0019 = **0.15 USD**
 
-On the free tier it costs 0 USD, but Google allows **20 generate requests per day per project** for this
-model: one lab of 80 takes four days of quota, and calls beyond it come back `429` and leave the semantic
-constraints `unsure` in the TA's queue (never a verdict). A class in real use needs billing, with the
-budget cap above.
+On the free tier it costs **0 USD**, while the checker and worker still accumulate this reference cost per lab
+to enforce the per-lab cost cap (`LAB_COST_CAP_USD`).

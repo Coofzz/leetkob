@@ -59,7 +59,11 @@ export function createGeminiClient(options: GeminiOptions): ModelClient {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: prompt.system }] },
           contents: [{ role: 'user', parts: [{ text: prompt.user }] }],
-          generationConfig: { responseMimeType: 'application/json', responseJsonSchema: ANSWER_SCHEMA },
+          generationConfig: {
+            temperature: 0,
+            responseMimeType: 'application/json',
+            responseJsonSchema: ANSWER_SCHEMA,
+          },
         }),
         signal,
       });

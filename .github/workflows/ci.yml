@@ -111,7 +111,7 @@ jobs:
         env:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_MODEL: ${{ vars.LLM_MODEL || 'gemini-3.5-flash-lite' }}
-          LLM_MIN_INTERVAL_MS: ${{ vars.LLM_MIN_INTERVAL_MS || '4500' }}
+          LLM_MIN_INTERVAL_MS: ${{ vars.LLM_MIN_INTERVAL_MS || '6000' }}
           LLM_TIMEOUT_MS: '60000'
         run: |
           if [ -z "$LLM_API_KEY" ]; then

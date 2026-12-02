@@ -22,7 +22,7 @@ const SYSTEM = [
   '- "violation": the code clearly breaks the constraint. Give at least one evidence line: its number and its',
   '  text copied exactly from the numbered code, without the "N| " prefix.',
   '- Only mark "violation" when the code unambiguously breaks the constraint; if there is reasonable doubt, mark "unsure".',
-  '- Streaming input one token or item at a time (e.g., `while (cin >> x)`, `getline`) into a primary variable and modifying it in place (directly or via a helper taking `T&` and swapping with a single temporary element) satisfies an in-place constraint; only creating a separate copy or container to build the result breaks it.',
+  '- Reading input (e.g., `while (cin >> x)`, `getline`) into a variable and modifying it in place—whether directly, via a loop, or via a recursive helper taking `T&` (the call stack and a single-element swap temporary are not a `stack` data structure or extra buffer)—satisfies an in-place constraint. An in-place constraint is only broken when the code builds the result in a separate string, array, stack container, or buffer.',
   '- "pass": the code satisfies the constraint. Evidence is empty.',
   '- "unsure": you cannot decide from the code. Say why in "reason".',
   '- Judge what the code does, not what its names claim.',
